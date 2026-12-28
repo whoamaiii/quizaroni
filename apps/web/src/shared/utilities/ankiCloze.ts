@@ -172,12 +172,6 @@ const clozedText = (cloze: Cloze): string =>
         .map((node) => (typeof node === 'string' ? node : clozedText(node)))
         .join('');
 
-const collectAnswers = (node: ClozeNode, n: number, answers: string[]) => {
-    if (typeof node === 'string') return;
-    if (node.ordinals.includes(n)) answers.push(clozedText(node));
-    node.nodes.forEach((child) => collectAnswers(child, n, answers));
-};
-
 /**
  * The question side of card `n` for a field, and the text of each of its
  * deletions. Card `n`'s deletions become `[hint]` or `[...]`, the others
@@ -200,7 +194,22 @@ export const renderCloze = (
     const question = nodes.map(render).join('');
     if (!active) return null;
     const answers: string[] = [];
-    nodes.forEach((node) => collectAnswers(node, n, answers));
+    // Keep the pre context when the opening tag lies outside the deletion.
+    let inPre = false;
+    const collect = (node: ClozeNode) => {
+        if (typeof node === 'string') {
+            for (const tag of node.matchAll(/<(\/?)pre\b[^>]*>/gi)) {
+                inPre = !tag[1];
+            }
+            return;
+        }
+        if (node.ordinals.includes(n)) {
+            const text = clozedText(node);
+            answers.push(inPre ? `<pre>${text}</pre>` : text);
+        }
+        node.nodes.forEach(collect);
+    };
+    nodes.forEach(collect);
     return { question, answers };
 };
 
