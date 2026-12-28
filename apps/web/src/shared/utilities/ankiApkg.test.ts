@@ -1064,6 +1064,26 @@ describe('parseApkg note types', () => {
         expect(cards[0]?.definition).toBe('    y()\n  z(), text');
     });
 
+    it.each([
+        ['<pre>x ={{c1:: 1}}</pre>', '1'],
+        ['<pre>f({{c1::a}},{{c1:: b}})</pre>', 'a, b'],
+        ['<pre>{{c2::x}}{{c1:: y}}</pre>', 'y'],
+        ['<pre>{{c1::    y()}}</pre>', '    y()'],
+        ['<pre><code>{{c1::    y()}}</code></pre>', '    y()'],
+        ['<pre>if x:\n{{c1::    y()}}</pre>', '    y()'],
+        ['<pre>if x:<br>{{c1::    y()}}</pre>', '    y()'],
+        ['<pre>if x:{{c1::\n    y()}}</pre>', '    y()'],
+    ])('keeps only the indentation of a cloze answer in %j', async (field, answer) => {
+        const { cards } = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: CLOZE.id, flds: `${field}\x1f` }],
+                [{ nid: 1, did: 1 }]
+            )
+        );
+        expect(cards[0]?.definition).toBe(answer);
+    });
+
     it('strips a multi-line cloze answer and shows its hint', async () => {
         const { cards } = await parseApkg(
             await withNotetypes(
